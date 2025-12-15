@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Product Management App</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f8;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+        }
+
+        form {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        input[type="text"] {
+            padding: 8px;
+            width: 250px;
+        }
+
+        button {
+            padding: 8px 12px;
+            margin-left: 5px;
+            cursor: pointer;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: center;
+        }
+
+        th {
+            background: #eee;
+        }
+
+        .edit {
+            background: #ffc107;
+            border: none;
+        }
+
+        .delete {
+            background: #dc3545;
+            color: #fff;
+            border: none;
+        }
+    </style>
+</head>
+<body>
+
+<h1>Product Management App</h1>
+
+<form id="productForm">
+    <input type="text" id="productName" placeholder="Enter product name" required>
+    <button type="submit">Add Product</button>
+</form>
+
+<table>
+    <thead>
+        <tr>
+            <th>Product Name</th>
+            <th>Edit</th>
+            <th>Delete</th>
+        </tr>
+    </thead>
+    <tbody id="productTable"></tbody>
+</table>
+
+<script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+<script>
+    const { createClient } = supabase;
+
+    // غيري هذه القيم بالقيم الخاصة بك من Supabase
+    const supabaseUrl = 'https://ckgdbjbxnkkgsjhjxgyq.supabase.co';
+    const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNrZ2RiamJ4bmtrZ3NqaGp4Z3lxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjU3NTM1MDcsImV4cCI6MjA4MTMyOTUwN30.O_MuNIwa2vxz9fPATkXY8ybRrZ9DxTCGTDoQgzLRNy8';
+    const supabaseClient = createClient(supabaseUrl, supabaseKey);
+
+    const productForm = document.getElementById('productForm');
+    const productNameInput = document.getElementById('productName');
+    const productTable = document.getElementById('productTable');
+
+    document.addEventListener('DOMContentLoaded', fetchProducts);
+
+    async function fetchProducts() {
+        const { data, error } = await supabaseClient.from('products').select('*');
+        if (error) {
+            console.error(error);
+            return;
+        }
+
+        productTable.innerHTML = '';
+        data.forEach(product => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${product.name}</td>
+                <td><button class="edit" onclick="editProduct(${product.id}, '${encodeURIComponent(product.name)}')">Edit</button></td>
+                <td><button class="delete" onclick="deleteProduct(${product.id})">Delete</button></td>
+            `;
+            productTable.appendChild(row);
+        });
+    }
+
+    productForm.addEventListener('submit', async e => {
+        e.preventDefault();
+        const name = productNameInput.value.trim();
+        if (!name) return;
+
+        const { error } = await supabaseClient.from('products').insert([{ name }]);
+        if (error) {
+            console.error(error);
+            return;
+        }
+
+        productNameInput.value = '';
+        fetchProducts();
+    });
+
+    async function editProduct(id, oldName) {
+        const decodedName = decodeURIComponent(oldName);
+        const newName = prompt('Edit product name:', decodedName);
+        if (!newName) return;
+
+        const { error } = await supabaseClient.from('products').update({ name: newName }).eq('id', id);
+        if (error) {
+            console.error(error);
+            return;
+        }
+
+        fetchProducts();
+    }
+
+    async function deleteProduct(id) {
+        if (!confirm('Are you sure you want to delete this product?')) return;
+
+        const { error } = await supabaseClient.from('products').delete().eq('id', id);
+        if (error) {
+            console.error(error);
+            return;
+        }
+
+        fetchProducts();
+    }
+</script>
+
+</body>
+</html>
